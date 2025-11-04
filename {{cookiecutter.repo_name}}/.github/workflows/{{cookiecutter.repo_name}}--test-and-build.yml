@@ -1,0 +1,57 @@
+name: {{cookiecutter.project_name}} - Run tests and build
+
+on:
+  push:
+    paths:
+      - 'packages/{{cookiecutter.repo_name}}/**'
+
+env:
+  AWS_REGION: eu-west-2
+
+jobs:
+  run-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./packages/{{cookiecutter.repo_name}}
+    steps:
+    - uses: actions/checkout@v3
+    - run: git fetch --no-tags --prune --depth=1 origin
+    - name: Run node 20
+      uses: actions/setup-node@v3
+      with:
+        node-version: 20.6.1
+    - run: npm config set //npm.pkg.github.com/:_authToken ${{ "{{" }} secrets.PERSONAL_ACCESS_TOKEN {{ "}}" }}
+    - run: npm config set @paystackhq:registry https://npm.pkg.github.com
+    - run: npm install --force yarn node-gyp -g
+    - name: Cache node modules
+      uses: actions/cache@v3
+      with:
+        path: node_modules
+        key: ${{ "{{" }} runner.os {{ "}}" }}-node-${{ "{{" }} hashFiles('package.json') {{ "}}" }}
+        restore-keys: |
+          ${{ "{{" }} runner.os {{ "}}" }}-node-
+    - run: yarn
+#    - run: yarn nps checkstyle lint
+    - run: yarn test
+      env:
+        APP_HOST: 'localhost'
+        PORT: 3000
+        APP_SCHEMA: 'http'
+        LOG_LEVEL: 'debug'
+        LOG_OUTPUT: 'dev'
+        LOG_LOGGLY_TOKEN: '1234567890qwertyuiop'
+        LOG_UDP_HOST: 'localhost'
+        LOG_UDP_PORT: '6767'
+        {% if cookiecutter.database == "mongodb" %}
+        TYPEORM_CONNECTION: 'mongodb'
+        {%- elif cookiecutter.database == "mysql" %}
+        TYPEORM_CONNECTION: 'mysql'
+        {%- endif %}
+        TYPEORM_DATABASE: 'test'
+        TYPEORM_LOGGING: 'error'
+        TYPEORM_DISABLED: false
+        SWAGGER_ENABLED: true
+        SWAGGER_ROUTE: '/swagger'
+        SWAGGER_FILE: '/swagger.json'
+  

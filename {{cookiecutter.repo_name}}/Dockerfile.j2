@@ -1,0 +1,26 @@
+FROM 482694446005.dkr.ecr.{{ "{{" }} region {{ "}}"}}.amazonaws.com/node:20-debian-0.1.1
+
+ARG APP_VERSION=''
+
+RUN apt-get update && apt-get -y install \
+  make \
+  g++ \
+  && npm i -g cross-env \
+  && npm i -g nps \
+  && npm install --force yarn node-gyp -g
+
+WORKDIR /usr/local/{{cookiecutter.repo_name}}
+
+COPY package.json /usr/local/{{cookiecutter.repo_name}}
+
+RUN yarn
+
+COPY . /usr/local/{{cookiecutter.repo_name}}
+
+RUN yarn build
+
+ENV APP_VERSION ${APP_VERSION}
+
+ENV DD_VERSION ${APP_VERSION}
+
+ENTRYPOINT [ "./start-service.sh" ]

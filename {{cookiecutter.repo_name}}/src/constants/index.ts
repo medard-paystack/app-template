@@ -1,0 +1,1 @@
+export { DEFAULT_CONNECTION } from './connectionName';
